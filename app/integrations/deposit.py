@@ -4,6 +4,7 @@ from django import forms
 from rest_framework.request import Request
 from polaris.models import Transaction, Asset
 from polaris.templates import Template
+from .validation import apply_interactive_values
 from .forms import DepositForm
 from urllib.parse import (urlparse, parse_qs, urlencode, quote_plus)
 from polaris.integrations import (
@@ -121,13 +122,5 @@ class AnchorDeposit(DepositIntegration):
         request: Request,
         transaction: Transaction
     ):
-        transaction.status = Transaction.STATUS.pending_user_transfer_start
-        transaction.amount_in = Decimal(request.query_params.get("amount"))
-        transaction.amount_fee = Decimal(request.query_params.get("amount_fee"))
-        transaction.amount_out = transaction.amount_in - transaction.amount_fee
-        transaction.memo_type = (request.query_params.get("memo_type"))
-        transaction.memo = (request.query_params.get("hashed"))
-        transaction.from_address = (request.query_params.get("account"))
-        transaction.external_transaction_id = (request.query_params.get("externalId"))
-        transaction.on_change_callback = (request.query_params.get("callback"))
+        apply_interactive_values(transaction, request.query_params, "deposit")
         transaction.save()
